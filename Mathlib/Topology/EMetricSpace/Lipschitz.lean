@@ -420,6 +420,20 @@ variable [PseudoEMetricSpace X] [PseudoEMetricSpace Y] {f : X → Y} {s : Set X}
 protected lemma continuousOn (hf : LocallyLipschitzOn s f) : ContinuousOn f s :=
   continuousOn_iff_continuous_domRestrict.2 hf.restrict.continuous
 
+/-- The composition of locally Lipschitz functions on sets is locally Lipschitz, provided that the
+inner function maps its set into the set of the outer one. -/
+protected lemma comp [PseudoEMetricSpace Z] {g : Y → Z} {t : Set Y}
+    (hg : LocallyLipschitzOn t g) (hf : LocallyLipschitzOn s f) (hmaps : MapsTo f s t) :
+    LocallyLipschitzOn s (g ∘ f) := by
+  intro x hx
+  -- `f` is Lipschitz on `u ∋ x`, `g` is Lipschitz on `v ∋ f x`
+  rcases hf hx with ⟨Kf, u, hu, hfL⟩
+  rcases hg (hmaps hx) with ⟨Kg, v, hv, hgL⟩
+  have hv' : f ⁻¹' v ∈ 𝓝[s] x := (hf.continuousOn x hx).tendsto_nhdsWithin hmaps hv
+  refine ⟨Kg * Kf, u ∩ f ⁻¹' v, inter_mem hu hv', ?_⟩
+  exact hgL.comp (hfL.mono inter_subset_left)
+    ((mapsTo_preimage f v).mono_left inter_subset_right)
+
 end LocallyLipschitzOn
 
 /--
